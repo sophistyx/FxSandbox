@@ -2,6 +2,8 @@
 
 A small trading sandbox. You place limit orders on three simulated currency pairs, a random-walk rate feed moves the market, and orders fill when the rate reaches their limit. A React UI shows live rates, the order book, open positions and unrealised P&L.
 
+**Live demo: https://fxsandbox.sophistyx.net.** It runs a single shared in-memory portfolio, so every visitor sees the same orders and positions, and it resets whenever the app restarts.
+
 ## Overview
 
 The requirements, in my own words:
@@ -39,6 +41,17 @@ Open **http://localhost:5173**. The Vite dev server proxies `/api` and `/hubs` t
 State is in memory. Restarting the API, or `POST /api/reset`, returns to USD 10,000 with no orders.
 
 Seed rates and the tick interval (1 second) are in `src/FxSandbox.Api/appsettings.json` under `Simulation`. The seed rates are the 2 Oct 2026 closes (USD/EUR 0.8885, USD/GBP 0.7552, USD/CHF 0.8288). They are configuration, and the app does not call a live FX feed.
+
+## Deployment
+
+The live demo runs as a single app. `npm run build` writes the UI into `src/FxSandbox.Api/wwwroot`, and the API serves it as static files with a fallback to `index.html`, so `/api` and `/hubs` share an origin with the UI and need no proxy. To build the deployable app:
+
+```
+cd src/fx-sandbox-ui && npm run build && cd ../..
+dotnet publish src/FxSandbox.Api -c Release -o publish
+```
+
+It is hosted on Azure App Service (Linux, B1, .NET 10) with WebSockets enabled for SignalR, Always On so the tick loop keeps running, and a managed certificate for the custom domain.
 
 ## Tests
 
@@ -130,5 +143,4 @@ More detail on each slice is in `docs/design-notes.md`, and `PLAN.md` has the sl
 - The UI has no automated tests, and the API types in `lib/api.ts` are hand-written and can drift. Generating them from the OpenAPI document is a possible next step.
 - The sparkline history is about 60 ticks and is lost on restart.
 - The optional price chart for the selected pair, with a line at each pending limit, is deferred (slice 11).
-- Still to do (slice 13): a dark mode toggle, loading, empty and error states, an accessibility pass and the page title.
-- The dev setup relies on the Vite proxy. A production deployment would need the same routing for `/api` and `/hubs`.
+- Still to do (slice 13): loading, empty and error states, and an accessibility pass.
